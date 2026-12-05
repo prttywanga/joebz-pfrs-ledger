@@ -370,6 +370,86 @@
         margin-bottom: 2px;
       }
 
+
+      .joebz-dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+
+      .joebz-dashboard-card {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 1px 2px #0f172a08;
+        display: grid;
+        gap: 7px;
+        min-width: 0;
+      }
+
+      .joebz-dashboard-card span {
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .joebz-dashboard-card strong {
+        color: #0f172a;
+        font-size: clamp(20px, 2.4vw, 28px);
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+      }
+
+      .joebz-dashboard-card small {
+        color: #94a3b8;
+        font-size: 11px;
+      }
+
+      .joebz-dashboard-modules {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .joebz-dashboard-module {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        color: #334155;
+        text-decoration: none;
+        font-size: 12px;
+      }
+
+      .joebz-dashboard-module:hover {
+        background: #f8fafc;
+        border-color: #a7f3d0;
+      }
+
+      .joebz-dashboard-module strong {
+        color: #047857;
+        font-size: 15px;
+      }
+
+      @media(max-width:900px) {
+        .joebz-dashboard-grid,
+        .joebz-dashboard-modules {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media(max-width:640px) {
+        .joebz-dashboard-grid,
+        .joebz-dashboard-modules {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
       @media(max-width:640px) {
         .joebz-form-grid {
           grid-template-columns: 1fr;
@@ -436,7 +516,7 @@
       const b = e.currentTarget.querySelector('button');
 
       b.disabled = true;
-      b.textContent = 'Signing in…';
+      b.textContent = 'Signing inâ€¦';
 
       try {
         const { error } = await client.auth.signInWithPassword({
@@ -519,7 +599,7 @@
     el.className = 'joebz-userbar';
 
     el.innerHTML = `
-      <span>${esc(profile.full_name || profile.email)} · ${esc(profile.role)}</span>
+      <span>${esc(profile.full_name || profile.email)} Â· ${esc(profile.role)}</span>
       <button class="joebz-btn secondary" id="logout-btn">Sign out</button>
     `;
 
@@ -807,16 +887,16 @@
               </div>
             </td>
 
-            <td>${esc(row.record_date || '—')}</td>
+            <td>${esc(row.record_date || 'â€”')}</td>
             <td>${money(row.amount)}</td>
-            <td>${esc(row.status || '—')}</td>
+            <td>${esc(row.status || 'â€”')}</td>
 
             <td>
               ${(row.attachments || []).map(f => `
                 <button class="joebz-linkbtn" data-file="${f.id}">
                   ${esc(f.file_name)}
                 </button>
-              `).join('<br>') || '—'}
+              `).join('<br>') || 'â€”'}
             </td>
 
             <td>
@@ -837,7 +917,7 @@
       : `
           <tr>
             <td colspan="6" class="joebz-empty">
-              No records yet. Select “Add record” to create the first one.
+              No records yet. Select â€œAdd recordâ€ to create the first one.
             </td>
           </tr>
         `;
@@ -999,6 +1079,236 @@
     `;
   }
 
+
+  async function loadDashboard() {
+    const stats = {
+      total: 0,
+      amount: 0,
+      modules: {},
+      recent: []
+    };
+
+    // Read visible records in pages so totals are not limited to the
+    // first 500 rows shown by an individual module.
+    const pageSize = 1000;
+    let from = 0;
+
+    while (true) {
+      const { data, error } = await client
+        .from('joebz_records')
+        .select('id,module,title,reference_no,amount,status,created_at')
+        .order('created_at', { ascending: false })
+        .range(from, from + pageSize - 1);
+
+      if (error) throw error;
+
+      const page = data || [];
+
+      page.forEach(record => {
+        const moduleName = record.module || 'other';
+        stats.total += 1;
+        stats.modules[moduleName] = (stats.modules[moduleName] || 0) + 1;
+        stats.amount += Number(record.amount || 0);
+
+        if (stats.recent.length < 8) {
+          stats.recent.push(record);
+        }
+      });
+
+      if (page.length < pageSize) break;
+      from += pageSize;
+    }
+
+    return stats;
+  }
+
+  async function renderDashboard() {
+    main.innerHTML = `
+      <div class="joebz-module">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <p class="text-xs uppercase tracking-widest text-slate-400">
+              PFRS Books / Overview
+            </p>
+            <h2 class="text-2xl font-bold text-slate-800">Dashboard</h2>
+            <p class="text-sm text-slate-500">
+              Joebz Computer Sales and Services
+            </p>
+          </div>
+          <button id="refresh-dashboard" class="joebz-btn secondary" type="button">
+            Refresh figures
+          </button>
+        </div>
+
+        <div id="dashboard-loading" class="joebz-panel">
+          Loading live figures from Supabaseâ€¦
+        </div>
+        <div id="dashboard-content" hidden></div>
+        <div id="dashboard-error" class="joebz-notice" hidden></div>
+      </div>
+    `;
+
+    const loadButton = $('#refresh-dashboard');
+    const showError = message => {
+      const errorBox = $('#dashboard-error');
+      if (errorBox) {
+        errorBox.textContent = message;
+        errorBox.hidden = false;
+      }
+      const loading = $('#dashboard-loading');
+      if (loading) loading.hidden = true;
+      const content = $('#dashboard-content');
+      if (content) content.hidden = true;
+    };
+
+    const refresh = async () => {
+      if (loadButton) {
+        loadButton.disabled = true;
+        loadButton.textContent = 'Refreshingâ€¦';
+      }
+
+      const loading = $('#dashboard-loading');
+      const errorBox = $('#dashboard-error');
+      if (loading) {
+        loading.hidden = false;
+        loading.textContent = 'Loading live figures from Supabaseâ€¦';
+      }
+      if (errorBox) errorBox.hidden = true;
+
+      try {
+        const stats = await loadDashboard();
+        const content = $('#dashboard-content');
+        if (!content) return;
+
+        const countFor = moduleName => stats.modules[moduleName] || 0;
+        const moduleLabels = {
+          businesses: 'Businesses',
+          'chart-of-accounts': 'Chart of Accounts',
+          'journal-entries': 'Journal Entries',
+          parties: 'Parties',
+          inventory: 'Inventory',
+          locations: 'Locations',
+          transfers: 'Stock Transfers',
+          'sales-quotes': 'Sales Quotes',
+          'sales-orders': 'Sales Orders',
+          pos: 'Point of Sale',
+          receivables: 'Receivables',
+          'purchase-orders': 'Purchase Orders',
+          payables: 'Payables',
+          expenses: 'Expenses',
+          projects: 'Projects',
+          payroll: 'Payroll'
+        };
+
+        const moduleCards = Object.entries(moduleLabels)
+          .map(([key, label]) => `
+            <a class="joebz-dashboard-module" href="#/${key}">
+              <span>${esc(label)}</span>
+              <strong>${countFor(key).toLocaleString('en-PH')}</strong>
+            </a>
+          `).join('');
+
+        const recentRows = stats.recent.length
+          ? stats.recent.map(record => `
+              <tr>
+                <td>
+                  <b>${esc(record.title || 'Untitled')}</b>
+                  <div style="font-size:11px;color:#94a3b8">
+                    ${esc(record.reference_no || '')}
+                  </div>
+                </td>
+                <td>${esc(moduleLabels[record.module] || record.module || 'Other')}</td>
+                <td>${money(record.amount)}</td>
+                <td>${esc(record.status || 'â€”')}</td>
+                <td>${record.created_at
+                  ? esc(new Date(record.created_at).toLocaleDateString('en-PH'))
+                  : 'â€”'}</td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="5" class="joebz-empty">No records have been saved yet.</td></tr>`;
+
+        content.innerHTML = `
+          <div class="joebz-dashboard-grid">
+            <section class="joebz-dashboard-card">
+              <span>Total records</span>
+              <strong>${stats.total.toLocaleString('en-PH')}</strong>
+              <small>Records visible to your account</small>
+            </section>
+            <section class="joebz-dashboard-card">
+              <span>Chart of Accounts</span>
+              <strong>${countFor('chart-of-accounts').toLocaleString('en-PH')}</strong>
+              <small>Saved account records</small>
+            </section>
+            <section class="joebz-dashboard-card">
+              <span>Businesses</span>
+              <strong>${countFor('businesses').toLocaleString('en-PH')}</strong>
+              <small>Saved business records</small>
+            </section>
+            <section class="joebz-dashboard-card">
+              <span>Sum of recorded amounts</span>
+              <strong>${money(stats.amount)}</strong>
+              <small>Informational total across modules</small>
+            </section>
+          </div>
+
+          <div class="joebz-notice">
+            These figures are live database summaries, not certified accounting
+            balances. The amount total combines the generic Amount field across
+            different modules and must not be treated as revenue, assets, profit,
+            or a financial statement total.
+          </div>
+
+          <section class="joebz-panel">
+            <h3 style="font-size:16px;font-weight:800;margin-bottom:14px">
+              Module records
+            </h3>
+            <div class="joebz-dashboard-modules">
+              ${moduleCards}
+            </div>
+          </section>
+
+          <section class="joebz-panel">
+            <h3 style="font-size:16px;font-weight:800;margin-bottom:14px">
+              Recently saved records
+            </h3>
+            <div class="joebz-table-wrap">
+              <table class="joebz-table">
+                <thead>
+                  <tr>
+                    <th>Name / Description</th>
+                    <th>Module</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Date added</th>
+                  </tr>
+                </thead>
+                <tbody>${recentRows}</tbody>
+              </table>
+            </div>
+          </section>
+        `;
+
+        if (loading) loading.hidden = true;
+        content.hidden = false;
+
+      } catch (error) {
+        console.error('Joebz dashboard loading error:', error);
+        showError(
+          `Unable to load live dashboard figures: ${error.message || 'Unknown database error'}. ` +
+          'Check that your signed-in role has SELECT permission and an appropriate Row Level Security policy on joebz_records.'
+        );
+      } finally {
+        if (loadButton) {
+          loadButton.disabled = false;
+          loadButton.textContent = 'Refresh figures';
+        }
+      }
+    };
+
+    listen(loadButton, 'click', refresh);
+    await refresh();
+  }
+
   async function render() {
     const r = route();
     const name = names[r] || 'Module';
@@ -1006,15 +1316,7 @@
     activeLink(r);
 
     if (r === '/') {
-      main.innerHTML = dashboardHTML;
-
-      const note = document.createElement('div');
-      note.className = 'joebz-notice';
-
-      note.textContent =
-        'Dashboard figures shown in the original saved page are a static snapshot, not live database totals. Use the modules below to manage newly saved records.';
-
-      main.prepend(note);
+      await renderDashboard();
       return;
     }
 
@@ -1100,7 +1402,7 @@
         <div class="joebz-toolbar">
           <input id="record-search" class="joebz-input"
             style="max-width:300px"
-            placeholder="Search loaded records…">
+            placeholder="Search loaded recordsâ€¦">
 
           <div class="flex gap-2">
             <button id="export-csv" class="joebz-btn secondary">
@@ -1129,7 +1431,7 @@
 
               <tbody id="records-body">
                 <tr>
-                  <td colspan="6" class="joebz-empty">Loading…</td>
+                  <td colspan="6" class="joebz-empty">Loadingâ€¦</td>
                 </tr>
               </tbody>
             </table>
