@@ -82,7 +82,7 @@
       .joebz-dashboard-note{margin-top:16px;color:#94a3b8;font-size:11px;line-height:1.5}
       @media(max-width:1050px){.joebz-dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.joebz-dashboard-grid{grid-template-columns:1fr}}
       @media(max-width:640px){.joebz-dashboard-metrics{grid-template-columns:1fr}.joebz-dashboard-head h2{font-size:22px}.joebz-dashboard-card{padding:17px}.joebz-business-current{max-width:190px}}
-      .joebz-modal-backdrop{position:fixed;inset:0;background:#0f172a99;z-index:1000;display:grid;place-items:center;padding:18px}.joebz-modal{background:white;border-radius:16px;width:min(720px,100%);max-height:90vh;overflow:auto;padding:22px;box-shadow:0 20px 60px #0003}.joebz-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.joebz-span-2{grid-column:span 2}.joebz-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}.joebz-toast{position:fixed;bottom:20px;right:20px;z-index:1200;background:#0f172a;color:white;padding:12px 16px;border-radius:10px;box-shadow:0 8px 30px #0003;font-size:13px}.joebz-toast.is-error{background:#991b1b}.joebz-auth{min-height:100vh;display:grid;place-items:center;background:#f1f5f9;padding:20px}.joebz-auth-card{width:min(430px,100%);background:white;border:1px solid #e2e8f0;border-radius:18px;padding:28px;box-shadow:0 18px 50px #0f172a12}.joebz-auth-card h1{font-size:24px;font-weight:800;color:#0f172a}.joebz-auth-card p{color:#64748b;font-size:13px;margin:8px 0 20px}.joebz-auth-card form{display:grid;gap:13px}.joebz-auth-card label{display:grid;gap:6px;font-size:12px;font-weight:600;color:#475569}.joebz-auth-error{color:#b91c1c;font-size:12px}.joebz-userbar{position:fixed;right:16px;top:12px;z-index:900;display:flex;align-items:center;gap:10px;font-size:12px;color:#64748b;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:7px 9px;box-shadow:0 4px 18px #0f172a12}.joebz-inline-actions{display:flex;gap:7px}.joebz-linkbtn{border:0;background:none;color:#047857;font-weight:600;cursor:pointer}.joebz-module h2{margin-bottom:2px}@media(max-width:640px){.joebz-form-grid{grid-template-columns:1fr}.joebz-span-2{grid-column:span 1}.joebz-panel{padding:14px}.joebz-dashboard{padding:24px 16px}.joebz-module{padding:20px 14px}}
+      .joebz-modal-backdrop{position:fixed;inset:0;background:#0f172a99;z-index:1000;display:grid;place-items:center;padding:18px}.joebz-modal{background:white;border-radius:16px;width:min(720px,100%);max-height:90vh;overflow:auto;padding:22px;box-shadow:0 20px 60px #0003}.joebz-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.joebz-span-2{grid-column:span 2}.joebz-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}.joebz-toast{position:fixed;bottom:20px;right:20px;z-index:1200;background:#0f172a;color:white;padding:12px 16px;border-radius:10px;box-shadow:0 8px 30px #0003;font-size:13px}.joebz-toast.is-error{background:#991b1b}.joebz-auth{min-height:100vh;display:grid;place-items:center;background:#f1f5f9;padding:20px}.joebz-auth-card{width:min(430px,100%);background:white;border:1px solid #e2e8f0;border-radius:18px;padding:28px;box-shadow:0 18px 50px #0f172a12}.joebz-auth-card h1{font-size:24px;font-weight:800;color:#0f172a}.joebz-auth-card p{color:#64748b;font-size:13px;margin:8px 0 20px}.joebz-auth-card form{display:grid;gap:13px}.joebz-auth-card label{display:grid;gap:6px;font-size:12px;font-weight:600;color:#475569}.joebz-auth-error{color:#b91c1c;font-size:12px}.joebz-userbar{position:fixed;right:16px;top:12px;z-index:900;display:flex;align-items:center;gap:10px;font-size:12px;color:#64748b;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:7px 9px;box-shadow:0 4px 18px #0f172a12}.joebz-inline-actions{display:flex;gap:7px;align-items:center}.joebz-icon-btn{display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:#475569;cursor:pointer}.joebz-icon-btn:hover{background:#f1f5f9;color:#047857}.joebz-icon-btn.danger{color:#dc2626}.joebz-icon-btn.danger:hover{background:#fef2f2;color:#b91c1c}.joebz-icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.joebz-linkbtn{border:0;background:none;color:#047857;font-weight:600;cursor:pointer}.joebz-module h2{margin-bottom:2px}@media(max-width:640px){.joebz-form-grid{grid-template-columns:1fr}.joebz-span-2{grid-column:span 1}.joebz-panel{padding:14px}.joebz-dashboard{padding:24px 16px}.joebz-module{padding:20px 14px}}
     `;document.head.append(s);
   }
   function authScreen(message='Sign in to access your accounting workspace.'){
@@ -261,6 +261,7 @@
       return categoryMeta[key]?key:'other';
     };
     const categoryLabel=key=>categoryMeta[key]?.label||'Other / Unclassified';
+    const subtypeOf=a=>String(a.subtype||'').trim()||({asset:'Asset',liability:'Liability',liabilities:'Liability',equity:'Equity',revenue:'Revenue',income:'Revenue',expense:'Expense',expenses:'Expense'}[String(a.account_type||'').trim().toLowerCase()]||'Other');
     main.innerHTML=`<div class="joebz-module">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5"><div>
         <p class="text-xs uppercase tracking-widest text-slate-400">PFRS Books / Shared Chart of Accounts</p>
@@ -288,7 +289,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="print-shared-accounts" class="joebz-btn secondary" type="button">Print Chart of Accounts</button>${isAdmin()?'<button id="add-shared-account" class="joebz-btn">+ Add shared account</button>':''}</div>
       </div>
       <div id="shared-account-count" style="font-size:12px;color:#64748b;margin:-4px 0 10px"></div>
-      <div class="joebz-panel"><div class="joebz-table-wrap"><table class="joebz-table"><thead><tr><th>Account name</th><th>Account code</th><th>Account type</th><th>Normal balance</th><th>Balance (${esc(business?.name||'Selected business')})</th><th>Action</th></tr></thead><tbody id="shared-accounts-body"></tbody></table></div></div>
+      <div class="joebz-panel"><div class="joebz-table-wrap"><table class="joebz-table"><thead><tr><th>Account name</th><th>Account code</th><th>Subtype</th><th>Balance (${esc(business?.name||'Selected business')})</th><th>Action</th></tr></thead><tbody id="shared-accounts-body"></tbody></table></div></div>
       <p style="font-size:11px;color:#94a3b8">Accounts are grouped by account type. Search and category filters only change what is displayed; they do not modify your accounts or balances.</p>
     </div>`;
 
@@ -309,16 +310,41 @@
         if(error){notify(error.message,true);return;}
         notify('Business balance updated.');await renderSharedChartOfAccounts();
       });
-      body.querySelectorAll('[data-shared-edit]').forEach(button=>button.onclick=async()=>{
+      body.querySelectorAll('[data-shared-edit]').forEach(button=>button.onclick=()=>{
         const account=accounts.find(a=>a.id===button.dataset.sharedEdit);if(!account)return;
-        const account_name=prompt('Account name:',account.account_name);if(account_name===null)return;
-        if(!account_name.trim()){notify('Account name is required.',true);return;}
-        const account_code=prompt('Account code:',account.account_code||'');if(account_code===null)return;
-        const account_type=prompt('Account type (asset, liability, equity, revenue, expense):',account.account_type||'');if(account_type===null)return;
-        const normal_balance=prompt('Normal balance (Debit or Credit):',account.normal_balance||'');if(normal_balance===null)return;
-        const {error}=await client.from('joebz_chart_accounts').update({account_name:account_name.trim(),account_code:account_code.trim()||null,account_type:account_type.trim()||null,normal_balance:normal_balance.trim()||null}).eq('id',account.id);
-        if(error){notify(error.message,true);return;}
-        notify('Shared account details updated.');await renderSharedChartOfAccounts();
+        const overlay=document.createElement('div');overlay.className='joebz-modal-backdrop';
+        overlay.innerHTML=`<section class="joebz-modal" role="dialog" aria-modal="true" aria-labelledby="edit-shared-title">
+          <h3 id="edit-shared-title" style="font-size:19px;font-weight:800;margin-bottom:4px">Edit shared account</h3>
+          <p style="font-size:12px;color:#64748b;margin-bottom:18px">Update the account information shared by all businesses. Business balances will remain unchanged.</p>
+          <form id="edit-shared-account-form"><div class="joebz-form-grid">
+            <label class="joebz-field">Account name<input class="joebz-input" name="account_name" required value="${esc(account.account_name)}"></label>
+            <label class="joebz-field">Account code<input class="joebz-input" name="account_code" value="${esc(account.account_code||'')}"></label>
+            <label class="joebz-field">Account type<select class="joebz-select" name="account_type"><option value="asset" ${String(account.account_type).toLowerCase()==='asset'?'selected':''}>Asset</option><option value="liability" ${['liability','liabilities'].includes(String(account.account_type).toLowerCase())?'selected':''}>Liability</option><option value="equity" ${String(account.account_type).toLowerCase()==='equity'?'selected':''}>Equity</option><option value="revenue" ${['revenue','income'].includes(String(account.account_type).toLowerCase())?'selected':''}>Revenue</option><option value="expense" ${['expense','expenses'].includes(String(account.account_type).toLowerCase())?'selected':''}>Expense</option><option value="other" ${!['asset','liability','liabilities','equity','revenue','income','expense','expenses'].includes(String(account.account_type).toLowerCase())?'selected':''}>Other</option></select></label>
+            <label class="joebz-field">Subtype<input class="joebz-input" name="subtype" required placeholder="e.g. Current Asset" value="${esc(subtypeOf(account))}"></label>
+            <label class="joebz-field">Normal balance<select class="joebz-select" name="normal_balance"><option value="Debit" ${String(account.normal_balance).toLowerCase()==='debit'?'selected':''}>Debit</option><option value="Credit" ${String(account.normal_balance).toLowerCase()==='credit'?'selected':''}>Credit</option></select></label>
+            <label class="joebz-field">Status<select class="joebz-select" name="status"><option value="Active" ${String(account.status||'Active').toLowerCase()==='active'?'selected':''}>Active</option><option value="Inactive" ${String(account.status||'').toLowerCase()==='inactive'?'selected':''}>Inactive</option></select></label>
+            <label class="joebz-field joebz-span-2">Description<textarea class="joebz-area" name="description" rows="3">${esc(account.description||'')}</textarea></label>
+          </div><div class="joebz-modal-actions"><button type="button" class="joebz-btn secondary" id="cancel-shared-edit">Cancel</button><button class="joebz-btn" type="submit">Save changes</button></div><div id="shared-edit-error" class="joebz-auth-error"></div></form></section>`;
+        document.body.append(overlay);
+        $('#cancel-shared-edit',overlay).onclick=()=>overlay.remove();
+        overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});
+        $('#edit-shared-account-form',overlay).onsubmit=async e=>{
+          e.preventDefault();const submit=e.submitter;submit.disabled=true;
+          const fd=new FormData(e.currentTarget);const payload={account_name:String(fd.get('account_name')||'').trim(),account_code:String(fd.get('account_code')||'').trim()||null,account_type:fd.get('account_type'),subtype:String(fd.get('subtype')||'').trim(),normal_balance:fd.get('normal_balance'),status:fd.get('status'),description:String(fd.get('description')||'').trim()||null};
+          if(!payload.account_name){$('#shared-edit-error',overlay).textContent='Account name is required.';submit.disabled=false;return;}
+          const {error}=await client.from('joebz_chart_accounts').update(payload).eq('id',account.id);
+          if(error){$('#shared-edit-error',overlay).textContent=error.message;submit.disabled=false;return;}
+          overlay.remove();notify('Shared account information updated.');await renderSharedChartOfAccounts();
+        };
+      });
+      body.querySelectorAll('[data-shared-delete]').forEach(button=>button.onclick=async()=>{
+        const account=accounts.find(a=>a.id===button.dataset.sharedDelete);if(!account)return;
+        if(!confirm(`Delete the shared account â€œ${account.account_name}â€ (${account.account_code||'no code'})? This removes its balance entries for ALL businesses. This cannot be undone.`))return;
+        const removedBalances=await client.from('joebz_chart_account_balances').delete().eq('account_id',account.id);
+        if(removedBalances.error){notify(`Could not delete account balances: ${removedBalances.error.message}`,true);return;}
+        const removedAccount=await client.from('joebz_chart_accounts').delete().eq('id',account.id);
+        if(removedAccount.error){notify(`Balances were removed, but the account could not be deleted: ${removedAccount.error.message}. Please contact your administrator before continuing.`,true);return;}
+        notify('Shared account deleted.');await renderSharedChartOfAccounts();
       });
     };
     const drawAccounts=()=>{
@@ -327,7 +353,7 @@
       const filtered=accounts.filter(a=>{
         const category=categoryOf(a);
         const matchesCategory=selectedCategory==='all'||category===selectedCategory;
-        const haystack=[a.account_name,a.account_code,a.account_type,a.normal_balance,a.status,a.description].join(' ').toLowerCase();
+        const haystack=[a.account_name,a.account_code,a.account_type,a.subtype,a.normal_balance,a.status,a.description].join(' ').toLowerCase();
         return matchesCategory&&(!term||haystack.includes(term));
       });
       visibleAccounts=filtered;
@@ -336,9 +362,9 @@
       filtered.forEach(a=>{const key=categoryOf(a);(groups[key]??=[]).push(a);});
       const keys=Object.keys(groups).sort((a,b)=>(categoryMeta[a]?.order||99)-(categoryMeta[b]?.order||99)||categoryLabel(a).localeCompare(categoryLabel(b)));
       body.innerHTML=filtered.length?keys.map(key=>`
-        <tr><td colspan="6" style="background:#f8fafc;color:#334155;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:11px 12px">${esc(categoryLabel(key))} <span style="font-weight:500;color:#94a3b8">(${groups[key].length})</span></td></tr>
-        ${groups[key].map(a=>`<tr><td><b>${esc(a.account_name)}</b><div style="color:#94a3b8;font-size:11px">${esc(a.description||'')}</div></td><td>${esc(a.account_code||'â€”')}</td><td>${esc(a.account_type||'â€”')}</td><td>${esc(a.normal_balance||'â€”')}</td><td><b>${money(balanceByAccount.get(a.id)||0)}</b></td><td><div class="joebz-inline-actions">${isAdmin()?`<button class="joebz-linkbtn" data-shared-balance="${esc(a.id)}">Edit balance</button><button class="joebz-linkbtn" data-shared-edit="${esc(a.id)}">Edit account</button>`:'View only'}</div></td></tr>`).join('')}
-      `).join(''):'<tr><td colspan="6" class="joebz-empty">No accounts match your search or selected category.</td></tr>';
+        <tr><td colspan="5" style="background:#f8fafc;color:#334155;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:11px 12px">${esc(categoryLabel(key))} <span style="font-weight:500;color:#94a3b8">(${groups[key].length})</span></td></tr>
+        ${groups[key].map(a=>`<tr><td><b>${esc(a.account_name)}</b><div style="color:#94a3b8;font-size:11px">${esc(a.description||'')}</div></td><td>${esc(a.account_code||'â€”')}</td><td>${esc(subtypeOf(a))}</td><td><b>${money(balanceByAccount.get(a.id)||0)}</b></td><td><div class="joebz-inline-actions">${isAdmin()?`<button type="button" class="joebz-icon-btn" data-shared-balance="${esc(a.id)}" title="Edit this business balance" aria-label="Edit this business balance"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M7 15h3"/></svg></button><button type="button" class="joebz-icon-btn" data-shared-edit="${esc(a.id)}" title="Edit account information" aria-label="Edit account information"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" class="joebz-icon-btn danger" data-shared-delete="${esc(a.id)}" title="Delete account" aria-label="Delete account"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button>`:'View only'}</div></td></tr>`).join('')}
+      `).join(''):'<tr><td colspan="5" class="joebz-empty">No accounts match your search or selected category.</td></tr>';
       bindRowActions();
     };
     searchInput.addEventListener('input',drawAccounts);
@@ -353,8 +379,8 @@
       visibleAccounts.forEach(a=>{const key=categoryOf(a);(printGroups[key]??=[]).push(a);});
       const printKeys=Object.keys(printGroups).sort((a,b)=>(categoryMeta[a]?.order||99)-(categoryMeta[b]?.order||99)||categoryLabel(a).localeCompare(categoryLabel(b)));
       const rowsHTML=printKeys.map(key=>`
-        <tr class="category"><th colspan="5">${esc(categoryLabel(key))} (${printGroups[key].length})</th></tr>
-        ${printGroups[key].map(a=>`<tr><td>${esc(a.account_code||'â€”')}</td><td>${esc(a.account_name)}</td><td>${esc(a.account_type||'â€”')}</td><td>${esc(a.normal_balance||'â€”')}</td><td class="amount">${esc(money(balanceByAccount.get(a.id)||0))}</td></tr>`).join('')}
+        <tr class="category"><th colspan="4">${esc(categoryLabel(key))} (${printGroups[key].length})</th></tr>
+        ${printGroups[key].map(a=>`<tr><td>${esc(a.account_code||'â€”')}</td><td>${esc(a.account_name)}</td><td>${esc(subtypeOf(a))}</td><td class="amount">${esc(money(balanceByAccount.get(a.id)||0))}</td></tr>`).join('')}
       `).join('');
       const popup=window.open('','_blank');
       if(!popup){notify('Please allow pop-ups for this site to print the Chart of Accounts.',true);return;}
@@ -369,7 +395,7 @@
       </style></head><body>
       <header><h1>JOEBZ</h1><h2>Chart of Accounts</h2><div class="meta"><b>Business:</b> ${esc(businessName)}<br><b>Printed:</b> ${esc(printedAt)}<br><b>Accounts shown:</b> ${visibleAccounts.length}</div></header>
       <div class="note">This report shows the shared Chart of Accounts and the independent balances for ${esc(businessName)}. Balances for other businesses are not included or changed.</div>
-      <table><thead><tr><th style="width:13%">Account Code</th><th>Account Name</th><th style="width:16%">Account Type</th><th style="width:15%">Normal Balance</th><th style="width:19%;text-align:right">Balance (PHP)</th></tr></thead><tbody>${rowsHTML}</tbody></table>
+      <table><thead><tr><th style="width:13%">Account Code</th><th>Account Name</th><th style="width:25%">Subtype</th><th style="width:19%;text-align:right">Balance (PHP)</th></tr></thead><tbody>${rowsHTML}</tbody></table>
       <footer>Joebz PFRS Ledger Â· Chart of Accounts</footer><script>window.addEventListener('load',()=>{window.print();});</script></body></html>`);
       popup.document.close();
     };
@@ -380,8 +406,9 @@
       if(!account_name.trim()){notify('Account name is required.',true);return;}
       const account_code=prompt('Account code (optional):','');if(account_code===null)return;
       const account_type=prompt('Account type (asset, liability, equity, revenue, expense):','');if(account_type===null)return;
+      const subtype=prompt('Subtype (e.g. Current Asset, Non-current Asset, Current Liability):','');if(subtype===null)return;
       const normal_balance=prompt('Normal balance (Debit or Credit):','');if(normal_balance===null)return;
-      const created=await client.from('joebz_chart_accounts').insert({account_name:account_name.trim(),account_code:account_code.trim()||null,account_type:account_type.trim()||null,normal_balance:normal_balance.trim()||null,status:'Active'}).select('id').single();
+      const created=await client.from('joebz_chart_accounts').insert({account_name:account_name.trim(),account_code:account_code.trim()||null,account_type:account_type.trim()||null,subtype:subtype.trim()||null,normal_balance:normal_balance.trim()||null,status:'Active'}).select('id').single();
       if(created.error){notify(created.error.message,true);return;}
       const initialBalances=businesses.map(b=>({account_id:created.data.id,business_id:b.id,balance:0}));
       const seeded=await client.from('joebz_chart_account_balances').insert(initialBalances);
