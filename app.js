@@ -87,7 +87,7 @@
   }
   function authScreen(message='Sign in to access your accounting workspace.'){
     document.body.innerHTML=`<div class="joebz-auth"><section class="joebz-auth-card"><div class="w-10 h-10 rounded-xl bg-emerald-600 text-white grid place-items-center font-bold mb-4">J</div><h1>Joebz PFRS Ledger</h1><p>${esc(message)}</p><form id="login-form"><label>Email address<input class="joebz-input" name="email" type="email" autocomplete="username" required></label><label>Password<input class="joebz-input" name="password" type="password" autocomplete="current-password" required minlength="6"></label><button class="joebz-btn" type="submit">Sign in</button><div id="auth-error" class="joebz-auth-error" role="alert"></div></form><p style="margin-top:18px">Accounts are created by your system administrator. Public sign-up is disabled.</p></section></div>`;
-    $('#login-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const b=e.currentTarget.querySelector('button');b.disabled=true;b.textContent='Signing inÃ¢â‚¬Â¦';try{const {error}=await client.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});if(error)throw error;location.reload()}catch(err){$('#auth-error').textContent=err.message||'Unable to sign in.'}finally{b.disabled=false;b.textContent='Sign in'}});
+    $('#login-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const b=e.currentTarget.querySelector('button');b.disabled=true;b.textContent='Signing inâ€¦';try{const {error}=await client.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});if(error)throw error;location.reload()}catch(err){$('#auth-error').textContent=err.message||'Unable to sign in.'}finally{b.disabled=false;b.textContent='Sign in'}});
   }
   function setupScreen(){document.body.innerHTML=`<div class="joebz-auth"><section class="joebz-auth-card"><div class="w-10 h-10 rounded-xl bg-emerald-600 text-white grid place-items-center font-bold mb-4">J</div><h1>Joebz PFRS Ledger</h1><p>GitHub-hosted frontend is ready. Connect the secure database backend to activate login, records, reports and file storage.</p><div class="joebz-notice">Supabase has not been configured yet. Open <b>supabase-config.js</b> and enter your Supabase Project URL and anon/public key. Do not use a service-role key in browser code.</div><ol style="font-size:13px;color:#475569;line-height:1.9;padding-left:20px"><li>Create a Supabase project.</li><li>Run <b>supabase/schema.sql</b> in the SQL Editor.</li><li>Paste the Project URL and anon key into <b>supabase-config.js</b>.</li><li>Create your first user in Supabase Authentication.</li><li>Promote that account to admin using the SQL instructions in README.</li></ol></section></div>`;}
   async function loadProfile(){const {data,error}=await client.from('profiles').select('id,email,full_name,role,active').eq('id',currentUser.id).maybeSingle();if(error)throw error;if(!data||!data.active)throw new Error('Your account is not active. Ask an administrator.');profile=data;}
@@ -134,7 +134,7 @@
       </button>
       <div id="joebz-business-menu" class="joebz-business-menu" ${businessMenuOpen?'':'hidden'}>
         ${businesses.map(b=>`<button type="button" class="joebz-business-option" data-business-choice="${esc(b.id)}" aria-current="${b.id===selectedBusinessId?'true':'false'}">${esc(b.name)}</button>`).join('')}
-        <button type="button" class="joebz-business-manage" id="joebz-manage-businesses">Manage businesses Ã¢â€ â€™</button>
+        <button type="button" class="joebz-business-manage" id="joebz-manage-businesses">Manage businesses â†’</button>
       </div>`;
     $('#joebz-business-trigger',container).onclick=()=>{
       businessMenuOpen=!businessMenuOpen;
@@ -165,7 +165,7 @@
     let old=$('#joebz-userbar');if(old)old.remove();
     renderBusinessSwitcher();
     const el=document.createElement('div');el.id='joebz-userbar';el.className='joebz-userbar';
-    el.innerHTML=`<span>${esc(profile.full_name||profile.email)} Ã‚Â· ${esc(profile.role)}</span><button class="joebz-btn secondary" id="logout-btn">Sign out</button>`;
+    el.innerHTML=`<span>${esc(profile.full_name||profile.email)} Â· ${esc(profile.role)}</span><button class="joebz-btn secondary" id="logout-btn">Sign out</button>`;
     document.body.append(el);
     $('#logout-btn').addEventListener('click',async()=>{await client.auth.signOut();location.reload()});
   }
@@ -176,28 +176,28 @@
       <div class="joebz-dashboard">
         <header class="joebz-dashboard-head">
           <h2>${esc(business?.name||'Business Dashboard')}</h2>
-          <p class="joebz-dashboard-subtitle">${esc(business?.entity_type||'')} ${business?.entity_type&&business?.accounting_framework?' Ã‚Â· ':''}${esc(business?.accounting_framework||'')}</p>
+          <p class="joebz-dashboard-subtitle">${esc(business?.entity_type||'')} ${business?.entity_type&&business?.accounting_framework?' Â· ':''}${esc(business?.accounting_framework||'')}</p>
         </header>
         <div id="joebz-unassigned-notice"></div>
         <section class="joebz-dashboard-metrics">
-          <article class="joebz-metric-card"><div class="joebz-metric-label">Total Assets</div><div class="joebz-metric-value">Ã¢â‚¬â€</div></article>
-          <article class="joebz-metric-card"><div class="joebz-metric-label">Total Liabilities</div><div class="joebz-metric-value">Ã¢â‚¬â€</div></article>
-          <article class="joebz-metric-card"><div class="joebz-metric-label">Owner's Equity</div><div class="joebz-metric-value">Ã¢â‚¬â€</div></article>
-          <article class="joebz-metric-card"><div class="joebz-metric-label">Net Income</div><div class="joebz-metric-value">Ã¢â‚¬â€</div></article>
+          <article class="joebz-metric-card"><div class="joebz-metric-label">Total Assets</div><div class="joebz-metric-value">â€”</div></article>
+          <article class="joebz-metric-card"><div class="joebz-metric-label">Total Liabilities</div><div class="joebz-metric-value">â€”</div></article>
+          <article class="joebz-metric-card"><div class="joebz-metric-label">Owner's Equity</div><div class="joebz-metric-value">â€”</div></article>
+          <article class="joebz-metric-card"><div class="joebz-metric-label">Net Income</div><div class="joebz-metric-value">â€”</div></article>
         </section>
         <section class="joebz-dashboard-grid">
           <article class="joebz-dashboard-card">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
               <h3>Recent Journal Entries</h3><a class="joebz-linkbtn" href="#/journal-entries">View all</a>
             </div>
-            <div id="joebz-recent-journals"><p class="joebz-empty">Loading journal entriesÃ¢â‚¬Â¦</p></div>
+            <div id="joebz-recent-journals"><p class="joebz-empty">Loading journal entriesâ€¦</p></div>
           </article>
           <article class="joebz-dashboard-card">
             <h3>Quick Actions</h3>
-            <a class="joebz-quick-action" href="#/journal-entries"><span>Ã¯Â¼â€¹Ã£â‚¬â‚¬New Journal Entry</span><span>Ã¢â€ â€™</span></a>
-            <a class="joebz-quick-action" href="#/chart-of-accounts"><span>Ã¢â€“Â¤Ã£â‚¬â‚¬View Chart of Accounts</span><span>Ã¢â€ â€™</span></a>
-            <a class="joebz-quick-action" href="#/parties"><span>Ã¢â„¢Â§Ã£â‚¬â‚¬Manage Parties</span><span>Ã¢â€ â€™</span></a>
-            <a class="joebz-quick-action" href="#/financial-statements"><span>Ã¢Å’ÂÃ£â‚¬â‚¬Financial Statements</span><span>Ã¢â€ â€™</span></a>
+            <a class="joebz-quick-action" href="#/journal-entries"><span>ï¼‹ New Journal Entry</span><span>â†’</span></a>
+            <a class="joebz-quick-action" href="#/chart-of-accounts"><span>â–¤ View Chart of Accounts</span><span>â†’</span></a>
+            <a class="joebz-quick-action" href="#/parties"><span>â™§ Manage Parties</span><span>â†’</span></a>
+            <a class="joebz-quick-action" href="#/financial-statements"><span>â–± Financial Statements</span><span>â†’</span></a>
           </article>
         </section>
         <p class="joebz-dashboard-note">Financial statement totals will appear when journal entries are posted with account-level debit and credit lines and mapped to the chart of accounts. Figures are not estimated from generic record amounts.</p>
@@ -224,7 +224,7 @@
       const dateText=date?new Date(date).toLocaleDateString('en-PH'):'';
       return `<div class="joebz-journal-item">
         <div><div class="joebz-journal-title">${esc(record.title||'Journal Entry')}</div>
-        <div class="joebz-journal-meta">${esc(record.reference_no||'')}${record.reference_no&&dateText?' Ã‚Â· ':''}${esc(dateText)}</div></div>
+        <div class="joebz-journal-meta">${esc(record.reference_no||'')}${record.reference_no&&dateText?' Â· ':''}${esc(dateText)}</div></div>
         <div class="joebz-journal-amount">${money(record.amount||record.data?.debit||0)}</div>
       </div>`;
     }).join(''):`<p class="joebz-empty">No journal entries yet.<br><a class="joebz-linkbtn" href="#/journal-entries">Create your first entry</a></p>`;
@@ -240,7 +240,7 @@
     const accounts=accountResult.data||[];
     if(!accounts.length){notify('Add accounts to the Chart of Accounts before creating a journal entry.',true);return;}
     const oldLines=Array.isArray(row?.data?.entry_lines)?row.data.entry_lines:[];
-    const lines=oldLines.length?oldLines:[{account_id:'',debit:'',credit:''},{account_id:'',debit:'',credit:''}];
+    const lines=oldLines.length?oldLines:[{account_id:'',debit:'',credit:''}];
     const overlay=document.createElement('div');overlay.className='joebz-modal-backdrop';
     overlay.innerHTML=`<section class="joebz-modal" role="dialog" aria-modal="true" style="width:min(900px,100%)">
       <h3 style="font-size:20px;font-weight:800;margin-bottom:4px">${row?'Edit Journal Entry':'New Journal Entry'}</h3>
@@ -261,12 +261,19 @@
       </form></section>`;
     document.body.append(overlay);
     const tbody=$('#journal-lines',overlay);
-    const accountOptions=accounts.map(a=>`<option value="${esc(a.id)}">${esc([a.account_code,a.account_name].filter(Boolean).join(' â€” '))}${a.subtype?' Â· '+esc(a.subtype):''}</option>`).join('');
+    const accountOptions=accounts.map(a=>({id:a.id,label:[a.account_code,a.account_name].filter(Boolean).join(' â€” '),subtype:a.subtype||''}));
     const addLine=(line={})=>{
-      const tr=document.createElement('tr');tr.innerHTML=`<td><select class="joebz-select" data-line-account required><option value="">Select accountâ€¦</option>${accountOptions}</select></td><td><input class="joebz-input" data-line-debit type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" style="text-align:right"></td><td><input class="joebz-input" data-line-credit type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" style="text-align:right"></td><td><button type="button" class="joebz-icon-btn danger" data-remove-line aria-label="Remove line" title="Remove line">Ã—</button></td>`;
-      tbody.append(tr);tr.querySelector('[data-line-account]').value=line.account_id||'';tr.querySelector('[data-line-debit]').value=line.debit??'';tr.querySelector('[data-line-credit]').value=line.credit??'';
+      const tr=document.createElement('tr');tr.innerHTML=`<td><div style="display:grid;gap:6px;min-width:230px"><input class="joebz-input" type="search" data-account-search placeholder="Search account code or nameâ€¦" autocomplete="off"><select class="joebz-select" data-line-account required><option value="">Select accountâ€¦</option></select></div></td><td><input class="joebz-input" data-line-debit type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" style="text-align:right"></td><td><input class="joebz-input" data-line-credit type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" style="text-align:right"></td><td><button type="button" class="joebz-icon-btn danger" data-remove-line aria-label="Remove line" title="Remove line">Ã—</button></td>`;
+      tbody.append(tr);
+      const accountSelect=tr.querySelector('[data-line-account]'),searchInput=tr.querySelector('[data-account-search]');
+      const fillAccountOptions=(query='')=>{const q=query.trim().toLocaleLowerCase();const matches=accountOptions.filter(a=>!q||a.label.toLocaleLowerCase().includes(q)||a.subtype.toLocaleLowerCase().includes(q));accountSelect.innerHTML='<option value="">Select accountâ€¦</option>'+matches.map(a=>`<option value="${esc(a.id)}">${esc(a.label)}${a.subtype?' Â· '+esc(a.subtype):''}</option>`).join('');if(line.account_id&&matches.some(a=>a.id===line.account_id))accountSelect.value=line.account_id;};
+      fillAccountOptions();
+      if(line.account_id){const selected=accountOptions.find(a=>a.id===line.account_id);if(selected)searchInput.value=selected.label;}
+      searchInput.addEventListener('input',()=>{const current=accountSelect.value;fillAccountOptions(searchInput.value);if(current&&Array.from(accountSelect.options).some(o=>o.value===current))accountSelect.value=current;});
+      accountSelect.addEventListener('change',()=>{const selected=accountOptions.find(a=>a.id===accountSelect.value);if(selected)searchInput.value=selected.label;});
+      tr.querySelector('[data-line-debit]').value=line.debit??'';tr.querySelector('[data-line-credit]').value=line.credit??'';
       tr.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{if(el.hasAttribute('data-line-debit')&&Number(el.value)>0)tr.querySelector('[data-line-credit]').value='';if(el.hasAttribute('data-line-credit')&&Number(el.value)>0)tr.querySelector('[data-line-debit]').value='';updateTotals()}));
-      tr.querySelector('[data-remove-line]').onclick=()=>{if(tbody.children.length<=2){notify('A journal entry must keep at least two lines.',true);return;}tr.remove();updateTotals()};
+      tr.querySelector('[data-remove-line]').onclick=()=>{if(tbody.children.length<=1){notify('Keep at least one entry line.',true);return;}tr.remove();updateTotals()};
     };
     const getLines=()=>Array.from(tbody.querySelectorAll('tr')).map(tr=>({account_id:tr.querySelector('[data-line-account]').value,debit:Number(tr.querySelector('[data-line-debit]').value||0),credit:Number(tr.querySelector('[data-line-credit]').value||0)}));
     const updateTotals=()=>{const ls=getLines(),debit=ls.reduce((n,x)=>n+x.debit,0),credit=ls.reduce((n,x)=>n+x.credit,0),diff=Math.abs(debit-credit);$('#journal-debit-total',overlay).textContent=money(debit);$('#journal-credit-total',overlay).textContent=money(credit);const state=$('#journal-balance-state',overlay);state.textContent=diff<0.005&&debit>0?'Balanced':`Out of balance by ${money(diff)}`;state.style.color=diff<0.005&&debit>0?'#047857':'#b45309';};
@@ -295,7 +302,7 @@
     };
   }
   async function loadRecords(){const r=route().slice(1);const {data,error}=await client.from('joebz_records').select('*').eq('business_id',selectedBusinessId).eq('module',r).order('created_at',{ascending:false}).limit(500);if(error)throw error;rows=data||[];if(rows.length){const a=await client.from('joebz_attachments').select('id,record_id,file_name,storage_path').in('record_id',rows.map(x=>x.id));if(!a.error){const byId={};(a.data||[]).forEach(f=>(byId[f.record_id]??=[]).push(f));rows.forEach(x=>x.attachments=byId[x.id]||[]);}}drawTable();}
-  function drawTable(){const body=$('#records-body');if(!body)return;body.innerHTML=rows.length?rows.map(row=>`<tr><td><b>${esc(row.title)}</b><div style="color:#94a3b8;font-size:11px">${esc(row.reference_no||'')}</div></td><td>${esc(row.record_date||'Ã¢â‚¬â€')}</td><td>${money(row.amount)}</td><td>${esc(row.status||'Ã¢â‚¬â€')}</td><td>${(row.attachments||[]).map(f=>`<button class="joebz-linkbtn" data-file="${f.id}">${esc(f.file_name)}</button>`).join('<br>')||'Ã¢â‚¬â€'}</td><td><div class="joebz-inline-actions"><button class="joebz-linkbtn" data-edit="${row.id}">Edit</button>${isAdmin()||row.created_by===currentUser.id?`<button class="joebz-linkbtn" style="color:#dc2626" data-delete="${row.id}">Delete</button>`:''}</div></td></tr>`).join(''):`<tr><td colspan="6" class="joebz-empty">No records yet. Select Ã¢â‚¬Å“Add recordÃ¢â‚¬Â to create the first one.</td></tr>`;body.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const row=rows.find(x=>x.id===b.dataset.edit);if(route()==='/journal-entries')journalEntryModal(row);else modal(moduleFields(route()),row)});body.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this record permanently?'))return;const {error}=await client.from('joebz_records').delete().eq('id',b.dataset.delete);if(error)notify(error.message,true);else{notify('Record deleted.');loadRecords()}});body.querySelectorAll('[data-file]').forEach(b=>b.onclick=async()=>{const f=rows.flatMap(r=>r.attachments||[]).find(x=>x.id===b.dataset.file);if(!f)return;const {data,error}=await client.storage.from('joebz-documents').createSignedUrl(f.storage_path,60);if(error){notify(error.message,true);return}window.open(data.signedUrl,'_blank','noopener')});}
+  function drawTable(){const body=$('#records-body');if(!body)return;body.innerHTML=rows.length?rows.map(row=>`<tr><td><b>${esc(row.title)}</b><div style="color:#94a3b8;font-size:11px">${esc(row.reference_no||'')}</div></td><td>${esc(row.record_date||'â€”')}</td><td>${money(row.amount)}</td><td>${esc(row.status||'â€”')}</td><td>${(row.attachments||[]).map(f=>`<button class="joebz-linkbtn" data-file="${f.id}">${esc(f.file_name)}</button>`).join('<br>')||'â€”'}</td><td><div class="joebz-inline-actions"><button class="joebz-linkbtn" data-edit="${row.id}">Edit</button>${isAdmin()||row.created_by===currentUser.id?`<button class="joebz-linkbtn" style="color:#dc2626" data-delete="${row.id}">Delete</button>`:''}</div></td></tr>`).join(''):`<tr><td colspan="6" class="joebz-empty">No records yet. Select â€œAdd recordâ€ to create the first one.</td></tr>`;body.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const row=rows.find(x=>x.id===b.dataset.edit);if(route()==='/journal-entries')journalEntryModal(row);else modal(moduleFields(route()),row)});body.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this record permanently?'))return;const {error}=await client.from('joebz_records').delete().eq('id',b.dataset.delete);if(error)notify(error.message,true);else{notify('Record deleted.');loadRecords()}});body.querySelectorAll('[data-file]').forEach(b=>b.onclick=async()=>{const f=rows.flatMap(r=>r.attachments||[]).find(x=>x.id===b.dataset.file);if(!f)return;const {data,error}=await client.storage.from('joebz-documents').createSignedUrl(f.storage_path,60);if(error){notify(error.message,true);return}window.open(data.signedUrl,'_blank','noopener')});}
   async function renderSharedChartOfAccounts(){
     const business=selectedBusiness();
     const [accountsResult,balancesResult]=await Promise.all([
@@ -491,7 +498,7 @@
       main.innerHTML=`<div class="joebz-module">
         <div class="mb-5"><p class="text-xs uppercase tracking-widest text-slate-400">PFRS Books / Administration</p><h2 class="text-2xl font-bold text-slate-800">Businesses</h2><p class="text-sm text-slate-500">Choose a business from the Current Business menu to open its workspace.</p></div>
         <div class="joebz-panel"><div class="joebz-table-wrap"><table class="joebz-table"><thead><tr><th>Business</th><th>Entity Type</th><th>Accounting Framework</th><th>Workspace</th></tr></thead><tbody>
-        ${businesses.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td>${esc(b.entity_type||'Ã¢â‚¬â€')}</td><td>${esc(b.accounting_framework||'Ã¢â‚¬â€')}</td><td><button class="joebz-linkbtn" data-open-business="${esc(b.id)}">Open workspace</button></td></tr>`).join('')}
+        ${businesses.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td>${esc(b.entity_type||'â€”')}</td><td>${esc(b.accounting_framework||'â€”')}</td><td><button class="joebz-linkbtn" data-open-business="${esc(b.id)}">Open workspace</button></td></tr>`).join('')}
         </tbody></table></div></div></div>`;
       main.querySelectorAll('[data-open-business]').forEach(button=>button.onclick=async()=>{
         selectedBusinessId=button.dataset.openBusiness;
@@ -513,7 +520,7 @@
       main.innerHTML=`<div class="joebz-module"><div class="mb-5"><p class="text-xs uppercase tracking-widest text-slate-400">PFRS Books / Reports</p><h2 class="text-2xl font-bold text-slate-800">${esc(name)}</h2></div><div class="joebz-notice">This report view is not yet a certified accounting report. Post and validate journal entries and chart-of-account mappings before relying on financial totals.</div><div class="joebz-panel"><p class="text-sm text-slate-600">Use the Journal Entries module to maintain source transactions. A full PFRS report engine requires your approved account mapping and reporting rules.</p><a class="joebz-btn" href="#/journal-entries" style="display:inline-block;margin-top:14px;text-decoration:none">Open Journal Entries</a></div></div>`;
       return;
     }
-    main.innerHTML=`<div class="joebz-module"><div class="flex flex-wrap items-center justify-between gap-3 mb-5"><div><p class="text-xs uppercase tracking-widest text-slate-400">PFRS Books / ${esc(selectedBusiness()?.name||'Business')}</p><h2 class="text-2xl font-bold text-slate-800">${esc(name)}</h2><p class="text-sm text-slate-500">${esc(selectedBusiness()?.accounting_framework||'')}</p></div><a href="#/" class="joebz-btn secondary" style="text-decoration:none">Back to Dashboard</a></div><div class="joebz-toolbar"><input id="record-search" class="joebz-input" style="max-width:300px" placeholder="Search loaded recordsÃ¢â‚¬Â¦"><div class="flex gap-2"><button id="export-csv" class="joebz-btn secondary">Export CSV</button><button id="add-record" class="joebz-btn">${r==='/journal-entries'?'+ Entry':'+ Add record'}</button></div></div><div class="joebz-panel"><div class="joebz-table-wrap"><table class="joebz-table"><thead><tr><th>Name / Description</th><th>Date</th><th>Amount</th><th>Status</th><th>Files</th><th>Actions</th></tr></thead><tbody id="records-body"><tr><td colspan="6" class="joebz-empty">LoadingÃ¢â‚¬Â¦</td></tr></tbody></table></div></div><p style="font-size:11px;color:#94a3b8">Showing up to 500 most recent records for ${esc(selectedBusiness()?.name||'the selected business')}.</p></div>`;
+    main.innerHTML=`<div class="joebz-module"><div class="flex flex-wrap items-center justify-between gap-3 mb-5"><div><p class="text-xs uppercase tracking-widest text-slate-400">PFRS Books / ${esc(selectedBusiness()?.name||'Business')}</p><h2 class="text-2xl font-bold text-slate-800">${esc(name)}</h2><p class="text-sm text-slate-500">${esc(selectedBusiness()?.accounting_framework||'')}</p></div><a href="#/" class="joebz-btn secondary" style="text-decoration:none">Back to Dashboard</a></div><div class="joebz-toolbar"><input id="record-search" class="joebz-input" style="max-width:300px" placeholder="Search loaded recordsâ€¦"><div class="flex gap-2"><button id="export-csv" class="joebz-btn secondary">Export CSV</button><button id="add-record" class="joebz-btn">${r==='/journal-entries'?'+ Entry':'+ Add record'}</button></div></div><div class="joebz-panel"><div class="joebz-table-wrap"><table class="joebz-table"><thead><tr><th>Name / Description</th><th>Date</th><th>Amount</th><th>Status</th><th>Files</th><th>Actions</th></tr></thead><tbody id="records-body"><tr><td colspan="6" class="joebz-empty">Loadingâ€¦</td></tr></tbody></table></div></div><p style="font-size:11px;color:#94a3b8">Showing up to 500 most recent records for ${esc(selectedBusiness()?.name||'the selected business')}.</p></div>`;
     $('#add-record').onclick=()=>r==='/journal-entries'?journalEntryModal():modal(moduleFields(r));
     $('#export-csv').onclick=exportCSV;
     $('#record-search').oninput=e=>{const q=e.target.value.toLowerCase();$('#records-body').querySelectorAll('tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(q));};
