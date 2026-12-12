@@ -246,48 +246,110 @@
     if(balancesResult.error)throw balancesResult.error;
     const accounts=accountsResult.data||[];
     const balanceByAccount=new Map((balancesResult.data||[]).map(x=>[x.account_id,Number(x.balance||0)]));
+    const categoryMeta={
+      asset:{label:'Assets',order:1},
+      liability:{label:'Liabilities',order:2},
+      liabilities:{label:'Liabilities',order:2},
+      equity:{label:'Equity',order:3},
+      revenue:{label:'Revenue',order:4},
+      income:{label:'Revenue',order:4},
+      expense:{label:'Expenses',order:5},
+      expenses:{label:'Expenses',order:5}
+    };
+    const categoryOf=a=>{
+      const key=String(a.account_type||'other').trim().toLowerCase();
+      return categoryMeta[key]?key:'other';
+    };
+    const categoryLabel=key=>categoryMeta[key]?.label||'Other / Unclassified';
     main.innerHTML=`<div class="joebz-module">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5"><div>
         <p class="text-xs uppercase tracking-widest text-slate-400">PFRS Books / Shared Chart of Accounts</p>
         <h2 class="text-2xl font-bold text-slate-800">Chart of Accounts</h2>
         <p class="text-sm text-slate-500">Shared account list Â· Current balance for ${esc(business?.name||'selected business')}</p>
       </div><a href="#/" class="joebz-btn secondary" style="text-decoration:none">Back to Dashboard</a></div>
-      <div class="joebz-notice" style="margin-bottom:14px">Account names and codes are shared across all businesses. Balances are maintained separately for each business. Switching businesses changes the balance shown, not the shared account list.</div>
-      <div class="joebz-toolbar"><span style="font-size:13px;color:#64748b">${accounts.length} shared account(s)</span>${isAdmin()?'<button id="add-shared-account" class="joebz-btn">+ Add shared account</button>':''}</div>
-      <div class="joebz-panel"><div class="joebz-table-wrap"><table class="joebz-table"><thead><tr><th>Account name</th><th>Account code</th><th>Account type</th><th>Normal balance</th><th>Balance (${esc(business?.name||'Selected business')})</th><th>Action</th></tr></thead><tbody>
-      ${accounts.length?accounts.map(a=>`<tr><td><b>${esc(a.account_name)}</b><div style="color:#94a3b8;font-size:11px">${esc(a.description||'')}</div></td><td>${esc(a.account_code||'â€”')}</td><td>${esc(a.account_type||'â€”')}</td><td>${esc(a.normal_balance||'â€”')}</td><td><b>${money(balanceByAccount.get(a.id)||0)}</b></td><td><div class="joebz-inline-actions">${isAdmin()?`<button class="joebz-linkbtn" data-shared-balance="${esc(a.id)}">Edit balance</button><button class="joebz-linkbtn" data-shared-edit="${esc(a.id)}">Edit account</button>`:'View only'}</div></td></tr>`).join(''):'<tr><td colspan="6" class="joebz-empty">No shared accounts yet.</td></tr>'}
-      </tbody></table></div></div>
-      <p style="font-size:11px;color:#94a3b8">Only the balance for the selected business is displayed here. Other businesses' balances are stored separately.</p>
+      <div class="joebz-notice" style="margin-bottom:14px">All businesses use one common Chart of Accounts, with consistent account names and codes. However, each business maintains its own independent account balances. Switching between businesses displays that business's balances without changing the shared account list or affecting the balances of other businesses.</div>
+      <div class="joebz-toolbar" style="align-items:flex-end">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;flex:1;min-width:min(100%,420px)">
+          <label class="joebz-field" style="flex:2;min-width:220px">Search accounts
+            <input id="shared-account-search" class="joebz-input" type="search" placeholder="Search name, code, type, or statusâ€¦" autocomplete="off">
+          </label>
+          <label class="joebz-field" style="flex:1;min-width:170px">Account category
+            <select id="shared-account-category" class="joebz-select">
+              <option value="all">All categories</option>
+              <option value="asset">Assets</option>
+              <option value="liability">Liabilities</option>
+              <option value="equity">Equity</option>
+              <option value="revenue">Revenue</option>
+              <option value="expense">Expenses</option>
+              <option value="other">Other / Unclassified</option>
+            </select>
+          </label>
+        </div>
+        ${isAdmin()?'<button id="add-shared-account" class="joebz-btn">+ Add shared account</button>':''}
+      </div>
+      <div id="shared-account-count" style="font-size:12px;color:#64748b;margin:-4px 0 10px"></div>
+      <div class="joebz-panel"><div class="joebz-table-wrap"><table class="joebz-table"><thead><tr><th>Account name</th><th>Account code</th><th>Account type</th><th>Normal balance</th><th>Balance (${esc(business?.name||'Selected business')})</th><th>Action</th></tr></thead><tbody id="shared-accounts-body"></tbody></table></div></div>
+      <p style="font-size:11px;color:#94a3b8">Accounts are grouped by account type. Search and category filters only change what is displayed; they do not modify your accounts or balances.</p>
     </div>`;
-    main.querySelectorAll('[data-shared-balance]').forEach(button=>button.onclick=async()=>{
-      const account=accounts.find(a=>a.id===button.dataset.sharedBalance);if(!account)return;
-      const current=balanceByAccount.get(account.id)||0;
-      const value=prompt(`Enter the balance for ${account.account_name} in ${business?.name||'this business'} (PHP):`,String(current));
-      if(value===null)return;
-      const amount=Number(value);
-      if(!Number.isFinite(amount)){notify('Please enter a valid numeric balance.',true);return;}
-      const {error}=await client.from('joebz_chart_account_balances').upsert({account_id:account.id,business_id:selectedBusinessId,balance:amount,updated_at:new Date().toISOString()},{onConflict:'account_id,business_id'});
-      if(error){notify(error.message,true);return;}
-      notify('Business balance updated.');await renderSharedChartOfAccounts();
-    });
-    main.querySelectorAll('[data-shared-edit]').forEach(button=>button.onclick=async()=>{
-      const account=accounts.find(a=>a.id===button.dataset.sharedEdit);if(!account)return;
-      const account_name=prompt('Account name:',account.account_name);if(account_name===null)return;
-      if(!account_name.trim()){notify('Account name is required.',true);return;}
-      const account_code=prompt('Account code:',account.account_code||'');if(account_code===null)return;
-      const account_type=prompt('Account type:',account.account_type||'');if(account_type===null)return;
-      const normal_balance=prompt('Normal balance:',account.normal_balance||'');if(normal_balance===null)return;
-      const {error}=await client.from('joebz_chart_accounts').update({account_name:account_name.trim(),account_code:account_code.trim()||null,account_type:account_type.trim()||null,normal_balance:normal_balance.trim()||null}).eq('id',account.id);
-      if(error){notify(error.message,true);return;}
-      notify('Shared account details updated.');await renderSharedChartOfAccounts();
-    });
+
+    const body=$('#shared-accounts-body');
+    const searchInput=$('#shared-account-search');
+    const categorySelect=$('#shared-account-category');
+    const countLabel=$('#shared-account-count');
+    const bindRowActions=()=>{
+      body.querySelectorAll('[data-shared-balance]').forEach(button=>button.onclick=async()=>{
+        const account=accounts.find(a=>a.id===button.dataset.sharedBalance);if(!account)return;
+        const current=balanceByAccount.get(account.id)||0;
+        const value=prompt(`Enter the balance for ${account.account_name} in ${business?.name||'this business'} (PHP):`,String(current));
+        if(value===null)return;
+        const amount=Number(value);
+        if(!Number.isFinite(amount)){notify('Please enter a valid numeric balance.',true);return;}
+        const {error}=await client.from('joebz_chart_account_balances').upsert({account_id:account.id,business_id:selectedBusinessId,balance:amount,updated_at:new Date().toISOString()},{onConflict:'account_id,business_id'});
+        if(error){notify(error.message,true);return;}
+        notify('Business balance updated.');await renderSharedChartOfAccounts();
+      });
+      body.querySelectorAll('[data-shared-edit]').forEach(button=>button.onclick=async()=>{
+        const account=accounts.find(a=>a.id===button.dataset.sharedEdit);if(!account)return;
+        const account_name=prompt('Account name:',account.account_name);if(account_name===null)return;
+        if(!account_name.trim()){notify('Account name is required.',true);return;}
+        const account_code=prompt('Account code:',account.account_code||'');if(account_code===null)return;
+        const account_type=prompt('Account type (asset, liability, equity, revenue, expense):',account.account_type||'');if(account_type===null)return;
+        const normal_balance=prompt('Normal balance (Debit or Credit):',account.normal_balance||'');if(normal_balance===null)return;
+        const {error}=await client.from('joebz_chart_accounts').update({account_name:account_name.trim(),account_code:account_code.trim()||null,account_type:account_type.trim()||null,normal_balance:normal_balance.trim()||null}).eq('id',account.id);
+        if(error){notify(error.message,true);return;}
+        notify('Shared account details updated.');await renderSharedChartOfAccounts();
+      });
+    };
+    const drawAccounts=()=>{
+      const term=searchInput.value.trim().toLowerCase();
+      const selectedCategory=categorySelect.value;
+      const filtered=accounts.filter(a=>{
+        const category=categoryOf(a);
+        const matchesCategory=selectedCategory==='all'||category===selectedCategory;
+        const haystack=[a.account_name,a.account_code,a.account_type,a.normal_balance,a.status,a.description].join(' ').toLowerCase();
+        return matchesCategory&&(!term||haystack.includes(term));
+      });
+      countLabel.textContent=`Showing ${filtered.length} of ${accounts.length} shared account(s)`;
+      const groups={};
+      filtered.forEach(a=>{const key=categoryOf(a);(groups[key]??=[]).push(a);});
+      const keys=Object.keys(groups).sort((a,b)=>(categoryMeta[a]?.order||99)-(categoryMeta[b]?.order||99)||categoryLabel(a).localeCompare(categoryLabel(b)));
+      body.innerHTML=filtered.length?keys.map(key=>`
+        <tr><td colspan="6" style="background:#f8fafc;color:#334155;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:11px 12px">${esc(categoryLabel(key))} <span style="font-weight:500;color:#94a3b8">(${groups[key].length})</span></td></tr>
+        ${groups[key].map(a=>`<tr><td><b>${esc(a.account_name)}</b><div style="color:#94a3b8;font-size:11px">${esc(a.description||'')}</div></td><td>${esc(a.account_code||'â€”')}</td><td>${esc(a.account_type||'â€”')}</td><td>${esc(a.normal_balance||'â€”')}</td><td><b>${money(balanceByAccount.get(a.id)||0)}</b></td><td><div class="joebz-inline-actions">${isAdmin()?`<button class="joebz-linkbtn" data-shared-balance="${esc(a.id)}">Edit balance</button><button class="joebz-linkbtn" data-shared-edit="${esc(a.id)}">Edit account</button>`:'View only'}</div></td></tr>`).join('')}
+      `).join(''):'<tr><td colspan="6" class="joebz-empty">No accounts match your search or selected category.</td></tr>';
+      bindRowActions();
+    };
+    searchInput.addEventListener('input',drawAccounts);
+    categorySelect.addEventListener('change',drawAccounts);
+    drawAccounts();
+
     const addButton=$('#add-shared-account');
     if(addButton)addButton.onclick=async()=>{
       const account_name=prompt('New shared account name:');if(account_name===null)return;
       if(!account_name.trim()){notify('Account name is required.',true);return;}
       const account_code=prompt('Account code (optional):','');if(account_code===null)return;
-      const account_type=prompt('Account type (optional):','');if(account_type===null)return;
-      const normal_balance=prompt('Normal balance (optional):','');if(normal_balance===null)return;
+      const account_type=prompt('Account type (asset, liability, equity, revenue, expense):','');if(account_type===null)return;
+      const normal_balance=prompt('Normal balance (Debit or Credit):','');if(normal_balance===null)return;
       const created=await client.from('joebz_chart_accounts').insert({account_name:account_name.trim(),account_code:account_code.trim()||null,account_type:account_type.trim()||null,normal_balance:normal_balance.trim()||null,status:'Active'}).select('id').single();
       if(created.error){notify(created.error.message,true);return;}
       const initialBalances=businesses.map(b=>({account_id:created.data.id,business_id:b.id,balance:0}));
