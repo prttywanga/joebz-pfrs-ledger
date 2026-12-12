@@ -285,7 +285,7 @@
             </select>
           </label>
         </div>
-        ${isAdmin()?'<button id="add-shared-account" class="joebz-btn">+ Add shared account</button>':''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="export-shared-accounts" class="joebz-btn secondary" type="button">Export CSV</button>${isAdmin()?'<button id="add-shared-account" class="joebz-btn">+ Add shared account</button>':''}</div>
       </div>
       <div id="shared-account-count" style="font-size:12px;color:#64748b;margin:-4px 0 10px"></div>
       <div class="joebz-panel"><div class="joebz-table-wrap"><table class="joebz-table"><thead><tr><th>Account name</th><th>Account code</th><th>Account type</th><th>Normal balance</th><th>Balance (${esc(business?.name||'Selected business')})</th><th>Action</th></tr></thead><tbody id="shared-accounts-body"></tbody></table></div></div>
@@ -296,6 +296,7 @@
     const searchInput=$('#shared-account-search');
     const categorySelect=$('#shared-account-category');
     const countLabel=$('#shared-account-count');
+    let visibleAccounts=accounts.slice();
     const bindRowActions=()=>{
       body.querySelectorAll('[data-shared-balance]').forEach(button=>button.onclick=async()=>{
         const account=accounts.find(a=>a.id===button.dataset.sharedBalance);if(!account)return;
@@ -329,6 +330,7 @@
         const haystack=[a.account_name,a.account_code,a.account_type,a.normal_balance,a.status,a.description].join(' ').toLowerCase();
         return matchesCategory&&(!term||haystack.includes(term));
       });
+      visibleAccounts=filtered;
       countLabel.textContent=`Showing ${filtered.length} of ${accounts.length} shared account(s)`;
       const groups={};
       filtered.forEach(a=>{const key=categoryOf(a);(groups[key]??=[]).push(a);});
@@ -342,6 +344,27 @@
     searchInput.addEventListener('input',drawAccounts);
     categorySelect.addEventListener('change',drawAccounts);
     drawAccounts();
+
+    const exportButton=$('#export-shared-accounts');
+    if(exportButton)exportButton.onclick=()=>{
+      if(!visibleAccounts.length){notify('There are no accounts to export.',true);return;}
+      const businessName=business?.name||'Selected business';
+      const columns=['Business','Account Category','Account Name','Account Code','Account Type','Normal Balance','Status','Description','Business Balance (PHP)'];
+      const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+      const categoryForExport=a=>categoryLabel(categoryOf(a));
+      const lines=[columns.map(csvCell).join(','),...visibleAccounts.map(a=>[
+        businessName,categoryForExport(a),a.account_name,a.account_code,a.account_type,
+        a.normal_balance,a.status,a.description,balanceByAccount.get(a.id)||0
+      ].map(csvCell).join(','))];
+      const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      const safeBusiness=businessName.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'business';
+      const dateStamp=new Date().toISOString().slice(0,10);
+      link.href=url;link.download=`joebz-chart-of-accounts-${safeBusiness}-${dateStamp}.csv`;
+      document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+      notify(`Exported ${visibleAccounts.length} account(s) for ${businessName}.`);
+    };
 
     const addButton=$('#add-shared-account');
     if(addButton)addButton.onclick=async()=>{
