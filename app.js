@@ -285,7 +285,7 @@
             </select>
           </label>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="export-shared-accounts" class="joebz-btn secondary" type="button">Export CSV</button>${isAdmin()?'<button id="import-shared-accounts" class="joebz-btn secondary" type="button">Import CSV</button><button id="add-shared-account" class="joebz-btn">+ Add shared account</button>':''}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="print-shared-accounts" class="joebz-btn secondary" type="button">Print Chart of Accounts</button>${isAdmin()?'<button id="add-shared-account" class="joebz-btn">+ Add shared account</button>':''}</div>
       </div>
       <div id="shared-account-count" style="font-size:12px;color:#64748b;margin:-4px 0 10px"></div>
       <div class="joebz-panel"><div class="joebz-table-wrap"><table class="joebz-table"><thead><tr><th>Account name</th><th>Account code</th><th>Account type</th><th>Normal balance</th><th>Balance (${esc(business?.name||'Selected business')})</th><th>Action</th></tr></thead><tbody id="shared-accounts-body"></tbody></table></div></div>
@@ -345,86 +345,33 @@
     categorySelect.addEventListener('change',drawAccounts);
     drawAccounts();
 
-    const exportButton=$('#export-shared-accounts');
-    if(exportButton)exportButton.onclick=()=>{
-      if(!visibleAccounts.length){notify('There are no accounts to export.',true);return;}
+    const printButton=$('#print-shared-accounts');
+    if(printButton)printButton.onclick=()=>{
+      if(!visibleAccounts.length){notify('There are no accounts to print.',true);return;}
       const businessName=business?.name||'Selected business';
-      const columns=['Business','Account Category','Account Name','Account Code','Account Type','Normal Balance','Status','Description','Business Balance (PHP)'];
-      const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
-      const categoryForExport=a=>categoryLabel(categoryOf(a));
-      const lines=[columns.map(csvCell).join(','),...visibleAccounts.map(a=>[
-        businessName,categoryForExport(a),a.account_name,a.account_code,a.account_type,
-        a.normal_balance,a.status,a.description,balanceByAccount.get(a.id)||0
-      ].map(csvCell).join(','))];
-      const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
-      const url=URL.createObjectURL(blob);
-      const link=document.createElement('a');
-      const safeBusiness=businessName.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'business';
-      const dateStamp=new Date().toISOString().slice(0,10);
-      link.href=url;link.download=`joebz-chart-of-accounts-${safeBusiness}-${dateStamp}.csv`;
-      document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
-      notify(`Exported ${visibleAccounts.length} account(s) for ${businessName}.`);
-    };
-
-    const importButton=$('#import-shared-accounts');
-    if(importButton)importButton.onclick=()=>{
-      const picker=document.createElement('input');picker.type='file';picker.accept='.csv,text/csv';
-      picker.onchange=async()=>{
-        const file=picker.files&&picker.files[0];if(!file)return;
-        try{
-          const textContent=(await file.text()).replace(/^\uFEFF/,'');
-          const parseCSV=source=>{
-            const out=[];let row=[],cell='',quoted=false;
-            for(let i=0;i<source.length;i++){
-              const ch=source[i];
-              if(quoted){if(ch==='"'&&source[i+1]==='"'){cell+='"';i++;}else if(ch==='"')quoted=false;else cell+=ch;}
-              else if(ch==='"')quoted=true;
-              else if(ch===','){row.push(cell);cell='';}
-              else if(ch==='\n'){row.push(cell);out.push(row);row=[];cell='';}
-              else if(ch!=='\r')cell+=ch;
-            }
-            if(quoted)throw new Error('The CSV contains an unfinished quoted field.');
-            if(cell.length||row.length){row.push(cell);out.push(row);}
-            return out.filter(r=>r.some(v=>String(v).trim()!==''));
-          };
-          const parsed=parseCSV(textContent);
-          if(parsed.length<2)throw new Error('The CSV must contain a header row and at least one account row.');
-          const headers=parsed[0].map(h=>String(h).trim().toLowerCase());
-          const codeIndex=headers.indexOf('account code');
-          const balanceIndex=headers.indexOf('business balance (php)')>=0?headers.indexOf('business balance (php)'):headers.indexOf('balance');
-          if(codeIndex<0||balanceIndex<0)throw new Error('Required columns not found. Use the CSV exported from Joebz, with Account Code and Business Balance (PHP).');
-          const byCode=new Map(accounts.filter(a=>a.account_code!==null&&a.account_code!==undefined&&String(a.account_code).trim()!=='').map(a=>[String(a.account_code).trim().toLowerCase(),a]));
-          const seen=new Set(),updates=[],problems=[];
-          parsed.slice(1).forEach((r,i)=>{
-            const code=String(r[codeIndex]??'').trim();const raw=String(r[balanceIndex]??'').trim();
-            if(!code&&!raw)return;
-            const key=code.toLowerCase();
-            if(!code){problems.push(`Row ${i+2}: account code is blank.`);return;}
-            if(seen.has(key)){problems.push(`Row ${i+2}: duplicate account code ${code}.`);return;}
-            seen.add(key);
-            const account=byCode.get(key);
-            if(!account){problems.push(`Row ${i+2}: account code ${code} does not exist in the shared Chart of Accounts.`);return;}
-            const cleaned=raw.replace(/[â‚±,\s]/g,'');
-            const amount=Number(cleaned);
-            if(!raw||!Number.isFinite(amount)){problems.push(`Row ${i+2}: invalid balance for account ${code}.`);return;}
-            updates.push({account_id:account.id,business_id:selectedBusinessId,balance:amount,updated_at:new Date().toISOString(),account_name:account.account_name,account_code:account.account_code});
-          });
-          if(!updates.length)throw new Error(problems[0]||'No valid account balances were found.');
-          const overlay=document.createElement('div');overlay.className='joebz-modal-backdrop';
-          overlay.innerHTML=`<section class="joebz-modal" role="dialog" aria-modal="true"><h3 style="font-size:19px;font-weight:800;margin-bottom:4px">Review balance import</h3><p style="font-size:12px;color:#64748b;margin-bottom:14px">Business: <b>${esc(business?.name||'Selected business')}</b>. Only this business's balances will be updated.</p>${problems.length?`<div class="joebz-notice"><b>Import blocked by ${problems.length} issue(s):</b><ul style="margin:8px 0 0 18px;list-style:disc">${problems.slice(0,12).map(x=>`<li>${esc(x)}</li>`).join('')}${problems.length>12?`<li>And ${problems.length-12} more issue(s).</li>`:''}</ul><p style="margin-top:8px">Correct the CSV and try again. No balances have been changed.</p></div>`:`<div class="joebz-good">${updates.length} account balance(s) are ready to import.</div>`}<div class="joebz-table-wrap" style="max-height:300px"><table class="joebz-table"><thead><tr><th>Code</th><th>Account</th><th>New balance</th></tr></thead><tbody>${updates.map(x=>`<tr><td>${esc(x.account_code)}</td><td>${esc(x.account_name)}</td><td>${money(x.balance)}</td></tr>`).join('')}</tbody></table></div><div class="joebz-modal-actions"><button type="button" class="joebz-btn secondary" id="cancel-balance-import">Cancel</button><button type="button" class="joebz-btn" id="confirm-balance-import" ${problems.length?'disabled':''}>Confirm import</button></div></section>`;
-          document.body.append(overlay);
-          $('#cancel-balance-import',overlay).onclick=()=>overlay.remove();
-          $('#confirm-balance-import',overlay).onclick=async()=>{
-            const confirm=$('#confirm-balance-import',overlay);confirm.disabled=true;confirm.textContent='Importingâ€¦';
-            const payload=updates.map(({account_id,business_id,balance,updated_at})=>({account_id,business_id,balance,updated_at}));
-            const {error}=await client.from('joebz_chart_account_balances').upsert(payload,{onConflict:'account_id,business_id'});
-            if(error){confirm.disabled=false;confirm.textContent='Confirm import';notify(error.message,true);return;}
-            overlay.remove();notify(`Imported ${updates.length} balance(s) for ${business?.name||'the selected business'}.`);await renderSharedChartOfAccounts();
-          };
-          overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
-        }catch(err){notify(err.message||'Unable to read this CSV file.',true);}
-      };
-      picker.click();
+      const printGroups={};
+      visibleAccounts.forEach(a=>{const key=categoryOf(a);(printGroups[key]??=[]).push(a);});
+      const printKeys=Object.keys(printGroups).sort((a,b)=>(categoryMeta[a]?.order||99)-(categoryMeta[b]?.order||99)||categoryLabel(a).localeCompare(categoryLabel(b)));
+      const rowsHTML=printKeys.map(key=>`
+        <tr class="category"><th colspan="5">${esc(categoryLabel(key))} (${printGroups[key].length})</th></tr>
+        ${printGroups[key].map(a=>`<tr><td>${esc(a.account_code||'â€”')}</td><td>${esc(a.account_name)}</td><td>${esc(a.account_type||'â€”')}</td><td>${esc(a.normal_balance||'â€”')}</td><td class="amount">${esc(money(balanceByAccount.get(a.id)||0))}</td></tr>`).join('')}
+      `).join('');
+      const popup=window.open('','_blank');
+      if(!popup){notify('Please allow pop-ups for this site to print the Chart of Accounts.',true);return;}
+      const printedAt=new Date().toLocaleString('en-PH');
+      popup.document.open();
+      popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Chart of Accounts - ${esc(businessName)}</title><style>
+        @page{size:A4 portrait;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172033;margin:0;font-size:11px}
+        header{border-bottom:2px solid #334155;padding-bottom:12px;margin-bottom:16px}h1{font-size:22px;margin:0 0 5px}h2{font-size:15px;margin:0 0 5px;color:#334155}
+        .meta{color:#64748b;font-size:10px;line-height:1.6}.note{margin:12px 0;padding:9px;border:1px solid #cbd5e1;background:#f8fafc;font-size:10px;line-height:1.5}
+        table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:7px 8px;text-align:left;vertical-align:top}thead th{background:#e2e8f0;font-weight:700}.category th{background:#f1f5f9;text-transform:uppercase;letter-spacing:.04em;color:#334155;padding-top:9px;padding-bottom:9px}.amount{text-align:right;white-space:nowrap}
+        footer{margin-top:16px;color:#64748b;font-size:9px;text-align:center}@media print{thead{display:table-header-group}tr{break-inside:avoid}button{display:none}}
+      </style></head><body>
+      <header><h1>JOEBZ</h1><h2>Chart of Accounts</h2><div class="meta"><b>Business:</b> ${esc(businessName)}<br><b>Printed:</b> ${esc(printedAt)}<br><b>Accounts shown:</b> ${visibleAccounts.length}</div></header>
+      <div class="note">This report shows the shared Chart of Accounts and the independent balances for ${esc(businessName)}. Balances for other businesses are not included or changed.</div>
+      <table><thead><tr><th style="width:13%">Account Code</th><th>Account Name</th><th style="width:16%">Account Type</th><th style="width:15%">Normal Balance</th><th style="width:19%;text-align:right">Balance (PHP)</th></tr></thead><tbody>${rowsHTML}</tbody></table>
+      <footer>Joebz PFRS Ledger Â· Chart of Accounts</footer><script>window.addEventListener('load',()=>{window.print();});</script></body></html>`);
+      popup.document.close();
     };
 
     const addButton=$('#add-shared-account');
