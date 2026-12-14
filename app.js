@@ -182,10 +182,10 @@
         </header>
         <div id="joebz-unassigned-notice"></div>
         <section class="joebz-dashboard-metrics">
-          <article class="joebz-metric-card"><div class="joebz-metric-label">Total Assets</div><div class="joebz-metric-value">—</div></article>
-          <article class="joebz-metric-card"><div class="joebz-metric-label">Total Liabilities</div><div class="joebz-metric-value">—</div></article>
-          <article class="joebz-metric-card"><div class="joebz-metric-label">Owner's Equity</div><div class="joebz-metric-value">—</div></article>
-          <article class="joebz-metric-card"><div class="joebz-metric-label">Net Income</div><div class="joebz-metric-value">—</div></article>
+          <article class="joebz-metric-card"><div class="joebz-metric-label">Total Assets</div><div class="joebz-metric-value" id="joebz-total-assets">₱0.00</div></article>
+          <article class="joebz-metric-card"><div class="joebz-metric-label">Total Liabilities</div><div class="joebz-metric-value" id="joebz-total-liabilities">₱0.00</div></article>
+          <article class="joebz-metric-card"><div class="joebz-metric-label">Owner's Equity</div><div class="joebz-metric-value" id="joebz-total-equity">₱0.00</div></article>
+          <article class="joebz-metric-card"><div class="joebz-metric-label">Net Income</div><div class="joebz-metric-value" id="joebz-net-income">₱0.00</div></article>
         </section>
         <section class="joebz-dashboard-grid">
           <article class="joebz-dashboard-card">
@@ -206,31 +206,114 @@
       </div>`;
   }
 
-  async function loadDashboard(){
+
+async function loadDashboard(){
+  console.log('JOEBZ DASHBOARD: loadDashboard started');
     const target=$('#joebz-recent-journals');
     if(!target||!selectedBusinessId)return;
-    const {data,error}=await client.from('joebz_records').select('*')
-      .eq('business_id',selectedBusinessId).eq('module','journal-entries')
-      .order('created_at',{ascending:false}).limit(5);
-    if(error)throw error;
+
+    // Load current Chart of Accounts balances for the selected business.
+    const [accountsResult,balancesResult,journalsResult]=await Promise.all([
+      client.from('joebz_chart_accounts')
+        .select('id,account_type')
+        .order('account_code',{ascending:true}),
+      client.from('joebz_chart_account_balances')
+        .select('account_id,balance')
+        .eq('business_id',selectedBusinessId),
+      client.from('joebz_records').select('*')
+        .eq('business_id',selectedBusinessId)
+        .eq('module','journal-entries')
+        .order('created_at',{ascending:false})
+        .limit(5)
+    ]);
+
+    if(accountsResult.error)throw accountsResult.error;
+    if(balancesResult.error)throw balancesResult.error;
+    if(journalsResult.error)throw journalsResult.error;
+
+    const accounts=accountsResult.data||[];
+    const balances=balancesResult.data||[];
+
+    const balanceByAccount=new Map(
+      balances.map(item=>[
+        item.account_id,
+        Number(item.balance||0)
+      ])
+    );
+
+    const totals={
+      asset:0,
+      liability:0,
+      equity:0,
+      revenue:0,
+      expense:0
+    };
+
+    accounts.forEach(account=>{
+      const type=String(account.account_type||'')
+        .trim().toLowerCase();
+
+      const balance=balanceByAccount.get(account.id)||0;
+
+      if(type==='asset'){
+        totals.asset+=balance;
+      }else if(type==='liability'||type==='liabilities'){
+        totals.liability+=balance;
+      }else if(type==='equity'){
+        totals.equity+=balance;
+      }else if(type==='revenue'||type==='income'){
+        totals.revenue+=balance;
+      }else if(type==='expense'||type==='expenses'){
+        totals.expense+=balance;
+      }
+    });
+
+    const dashboardValues={
+      'joebz-total-assets':totals.asset,
+      'joebz-total-liabilities':totals.liability,
+      'joebz-total-equity':totals.equity,
+      'joebz-net-income':totals.revenue-totals.expense
+    };
+
+    Object.entries(dashboardValues).forEach(([id,value])=>{
+      const element=document.getElementById(id);
+      if(element)element.textContent=money(value);
+    });
+
+    // Preserve the administrator's unassigned-record notice.
     if(isAdmin()){
-      const pending=await client.from('joebz_records').select('id',{count:'exact',head:true}).is('business_id',null);
+      const pending=await client.from('joebz_records')
+        .select('id',{count:'exact',head:true})
+        .is('business_id',null);
+
       if(pending.error)throw pending.error;
+
       const notice=$('#joebz-unassigned-notice');
-      if(notice && (pending.count||0)>0){
-        notice.innerHTML=`<div class="joebz-notice">${pending.count} existing record(s) still need a business assignment. They are not included in any business workspace yet. Review and assign them individually before relying on the business dashboards.</div>`;
+      if(notice){
+        notice.innerHTML=(pending.count||0)>0
+          ?`<div class="joebz-notice">${pending.count} existing record(s) still need a business assignment. They are not included in any business workspace yet. Review and assign them individually before relying on the business dashboards.</div>`
+          :'';
       }
     }
-    target.innerHTML=(data||[]).length?(data||[]).map(record=>{
+
+    // Preserve the five most recent journal entries.
+    const data=journalsResult.data||[];
+
+    target.innerHTML=data.length?data.map(record=>{
       const date=record.record_date||record.created_at;
-      const dateText=date?new Date(date).toLocaleDateString('en-PH'):'';
+      const dateText=date
+        ?new Date(date).toLocaleDateString('en-PH')
+        :'';
+
       return `<div class="joebz-journal-item">
-        <div><div class="joebz-journal-title">${esc(record.title||'Journal Entry')}</div>
-        <div class="joebz-journal-meta">${esc(record.reference_no||'')}${record.reference_no&&dateText?' · ':''}${esc(dateText)}</div></div>
+        <div>
+          <div class="joebz-journal-title">${esc(record.title||'Journal Entry')}</div>
+          <div class="joebz-journal-meta">${esc(record.reference_no||'')}${record.reference_no&&dateText?' · ':''}${esc(dateText)}</div>
+        </div>
         <div class="joebz-journal-amount">${money(record.amount||record.data?.debit||0)}</div>
       </div>`;
     }).join(''):`<p class="joebz-empty">No journal entries yet.<br><a class="joebz-linkbtn" href="#/journal-entries">Create your first entry</a></p>`;
-  }
+}
 
   function activeLink(r){root.querySelectorAll('aside nav a[data-route]').forEach(a=>{const on=a.dataset.route===r;a.classList.toggle('bg-emerald-500/15',on);a.classList.toggle('text-emerald-400',on);a.classList.toggle('font-medium',on);a.classList.toggle('text-slate-300',!on);a.classList.toggle('hover:bg-slate-800',!on);a.classList.toggle('hover:text-white',!on)});}
   function moduleFields(r){const common=[['title','Name / Description','text',true],['reference_no','Reference No.','text'],['record_date','Date','date'],['amount','Amount (PHP)','number'],['status','Status','text']];if(r==='/journal-entries')return [['title','Entry description','text',true],['reference_no','Journal No.','text'],['record_date','Entry date','date'],['debit','Total debit (PHP)','number'],['credit','Total credit (PHP)','number'],['status','Status','text'],['details','Notes / line details','textarea']];if(r==='/chart-of-accounts')return [['title','Account name','text',true],['reference_no','Account code','text'],['account_type','Account type','text'],['normal_balance','Normal balance','text'],['status','Status','text'],['details','Description','textarea']];if(r==='/parties'||r==='/businesses')return [['title','Name','text',true],['reference_no','Code / TIN','text'],['contact','Contact number','text'],['email','Email','email'],['address','Address','text'],['status','Status','text'],['details','Notes','textarea']];if(r==='/inventory')return [['title','Item name','text',true],['reference_no','SKU','text'],['quantity','Quantity','number'],['amount','Unit cost (PHP)','number'],['status','Status','text'],['details','Description','textarea']];return common.concat([['details','Notes / details','textarea']]);}
