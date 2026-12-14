@@ -447,7 +447,6 @@
         <h2 class="text-2xl font-bold text-slate-800">Chart of Accounts</h2>
         <p class="text-sm text-slate-500">Shared account list Â· Current balance for ${esc(business?.name||'selected business')}</p>
       </div><a href="#/" class="joebz-btn secondary" style="text-decoration:none">Back to Dashboard</a></div>
-      <div class="joebz-notice" style="margin-bottom:14px">All businesses use one common Chart of Accounts, with consistent account names and codes. However, each business maintains its own independent account balances. Switching between businesses displays that business's balances without changing the shared account list or affecting the balances of other businesses.</div>
       <div class="joebz-toolbar" style="align-items:flex-end">
         <div style="display:flex;gap:10px;flex-wrap:wrap;flex:1;min-width:min(100%,420px)">
           <label class="joebz-field" style="flex:2;min-width:220px">Search accounts
