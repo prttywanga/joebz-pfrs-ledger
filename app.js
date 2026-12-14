@@ -208,7 +208,6 @@
 
 
 async function loadDashboard(){
-  console.log('JOEBZ DASHBOARD: loadDashboard started');
     const target=$('#joebz-recent-journals');
     if(!target||!selectedBusinessId)return;
 
