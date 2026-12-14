@@ -95,7 +95,7 @@
   async function loadProfile(){const {data,error}=await client.from('profiles').select('id,email,full_name,role,active').eq('id',currentUser.id).maybeSingle();if(error)throw error;if(!data||!data.active)throw new Error('Your account is not active. Ask an administrator.');profile=data;}
   async function loadBusinesses(){
     const {data,error}=await client.from('joebz_businesses')
-      .select('id,name,entity_type,accounting_framework').order('name');
+      .select('id,name,entity_type,accounting_framework,tin')
     if(error)throw error;
     businesses=data||[];
     const businessOrder=['B Computer Sales','A Computer Sales','A Corporation'];
@@ -687,20 +687,55 @@ async function loadDashboard(){
       await loadDashboard();
       return;
     }
-    if(r==='/businesses'){
-      main.innerHTML=`<div class="joebz-module">
-        <div class="mb-5"><p class="text-xs uppercase tracking-widest text-slate-400">PFRS Books / Administration</p><h2 class="text-2xl font-bold text-slate-800">Businesses</h2><p class="text-sm text-slate-500">Choose a business from the Current Business menu to open its workspace.</p></div>
-        <div class="joebz-panel"><div class="joebz-table-wrap"><table class="joebz-table"><thead><tr><th>Business</th><th>Entity Type</th><th>Accounting Framework</th><th>Workspace</th></tr></thead><tbody>
-        ${businesses.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td>${esc(b.entity_type||'—')}</td><td>${esc(b.accounting_framework||'—')}</td><td><button class="joebz-linkbtn" data-open-business="${esc(b.id)}">Open workspace</button></td></tr>`).join('')}
-        </tbody></table></div></div></div>`;
-      main.querySelectorAll('[data-open-business]').forEach(button=>button.onclick=async()=>{
-        selectedBusinessId=button.dataset.openBusiness;
-        localStorage.setItem('joebz_selected_business_id',selectedBusinessId);
-        renderBusinessSwitcher();
-        location.hash='/';
-      });
-      return;
-    }
+   
+if(r==='/businesses'){
+  main.innerHTML=`<div class="joebz-module">
+    <div class="mb-6">
+      <p class="text-xs uppercase tracking-widest text-slate-400">PFRS Books / Administration</p>
+      <h2 class="text-2xl font-bold text-slate-800">Businesses</h2>
+      <p class="text-sm text-slate-500 mt-1">Set up and manage separate books for each business.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+      ${businesses.map(b=>`
+        <div class="joebz-panel" style="padding:22px;border:1px solid #e2e8f0;border-radius:14px;background:white;">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+            <div style="width:44px;height:44px;border-radius:12px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;">${esc((b.name||'B').charAt(0).toUpperCase())}</div>
+            <div style="min-width:0;">
+              <h3 style="font-size:17px;font-weight:800;color:#1e293b;">${esc(b.name)}</h3>
+              <p style="font-size:12px;color:#64748b;">Business workspace</p>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid #e2e8f0;padding-top:15px;">
+            <p style="font-size:13px;color:#475569;margin-bottom:7px;">
+              <strong>Entity Type:</strong> ${esc(b.entity_type||'Not specified')}
+            </p>
+            <p style="font-size:13px;color:#475569;margin-bottom:7px;">
+              <strong>Accounting Framework:</strong> ${esc(b.accounting_framework||'Not specified')}
+            </p>
+            <p style="font-size:13px;color:#475569;margin-bottom:18px;">
+              <strong>TIN:</strong> ${esc(b.tin||'Not yet provided')}
+            </p>
+          </div>
+
+          <button type="button" class="joebz-linkbtn" data-open-business="${esc(b.id)}"
+            style="width:100%;padding:10px 14px;border-radius:8px;background:#1d4ed8;color:white;font-weight:700;">
+            Open workspace →
+          </button>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+
+  main.querySelectorAll('[data-open-business]').forEach(button=>button.onclick=async()=>{
+    selectedBusinessId=button.dataset.openBusiness;
+    localStorage.setItem('joebz_selected_business_id',selectedBusinessId);
+    renderBusinessSwitcher();
+    location.hash='/';
+  });
+  return;
+}
     if(r==='/chart-of-accounts'){
       await renderSharedChartOfAccounts();
       return;
